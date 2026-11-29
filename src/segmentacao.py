@@ -47,8 +47,20 @@ class SegmentadorGraficos:
         """Agrupa índices 1D contíguos (tolerando lacunas até `folga`) retornando lista de arrays."""
         if len(indices) == 0:
             return []
-        cortes = np.where(np.diff(indices) > folga)[0] + 1
-        return [g for g in np.split(indices, cortes) if len(g) > 0]
+
+        grupos = []
+        grupo_atual = [indices[0]]
+
+        for indice in indices[1:]:
+            distancia = indice - grupo_atual[-1]
+            if distancia <= folga:
+                grupo_atual.append(indice)
+            else:
+                grupos.append(np.array(grupo_atual))
+                grupo_atual = [indice]
+
+        grupos.append(np.array(grupo_atual))
+        return grupos
 
     @staticmethod
     def _proeminencia_azul(rgb):
