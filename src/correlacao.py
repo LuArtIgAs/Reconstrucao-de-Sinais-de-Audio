@@ -63,10 +63,25 @@ class Correlacao2D:
 
     @classmethod
     def _executar(cls, img, h, didatica=False, pad_top=None, pad_left=None):
-        fn = cls._correlacionar_canal_didatica if didatica else cls._correlacionar_canal_rapida
+        # 1. Escolhe qual implementação usar
+        if didatica:
+            fn = cls._correlacionar_canal_didatica
+        else:
+            fn = cls._correlacionar_canal_rapida
+
+        # 2. Se for escala de cinza (H, W), aplica direto
         if img.ndim == 2:
             return fn(img, h, pad_top=pad_top, pad_left=pad_left)
-        canais = [fn(img[:, :, c], h, pad_top=pad_top, pad_left=pad_left) for c in range(img.shape[2])]
+
+        # 3. Se for colorida (H, W, C), filtra cada canal separadamente
+        canais = []
+        num_canais = img.shape[2]  # ex: 3 para RGB
+        for c in range(num_canais):
+            canal_2d = img[:, :, c]
+            canal_filtrado = fn(canal_2d, h, pad_top=pad_top, pad_left=pad_left)
+            canais.append(canal_filtrado)
+
+        # 4. Remonta a imagem 3D (H, W, C)
         return np.stack(canais, axis=2)
 
     @classmethod
