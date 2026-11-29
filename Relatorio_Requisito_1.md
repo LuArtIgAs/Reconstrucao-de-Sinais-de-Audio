@@ -102,7 +102,7 @@ A classe `Kernels` (`src/kernels.py`) concentra as máscaras utilizadas na valid
 - **Gaussiano ($k \times k$, parâmetro $\sigma$):** amostrado por $g(x, y) = \exp\!\left(-\frac{x^2 + y^2}{2\sigma^2}\right)$ em grade centrada e normalizado por $\sum g$ para garantir soma exatamente igual a $1$ (preservando o brilho médio).
 - **Sobel ($3 \times 3$):**
   $$G_x = \begin{bmatrix}-1 & 0 & 1\\ -2 & 0 & 2\\ -1 & 0 & 1\end{bmatrix}, \qquad G_y = \begin{bmatrix}-1 & -2 & -1\\ 0 & 0 & 0\\ 1 & 2 & 1\end{bmatrix}$$
-- **Laplaciano ($3 \times 3$):** máscara isotrópica padrão 4-vizinhos (`[[0,1,0],[1,-4,1],[0,1,0]]`) e opção 8-vizinhos (`diagonal=True`, centro `-8`).
+- **Laplaciano ($3 \times 3$):** máscara isotrópica padrão 4-vizinhos (`[[0,1,0],[1,-4,1],[0,1,0]]`).
 
 ### Passo 5 — Leitura, Conversão de Cor e Exportação (`ManipuladorImagem`)
 
@@ -112,9 +112,7 @@ A classe `ManipuladorImagem` (`src/imagem.py`) resolve três problemas práticos
 2. **Luminância explícita (`para_cinza`):** implementa diretamente $0{,}299R + 0{,}587G + 0{,}114B$ em `float64`.
 3. **Exportação adequada ao tipo de filtro (`para_uint8` e `salvar`):**
    - `modo="clip"`: arredonda e limita a `[0, 255]` — usado em filtros passa-baixa/identidade (soma dos pesos $\approx 1$).
-   - `modo="abs_norm"`: aplica $|G|$ e reescalona (*min-max*) para `[0, 255]` — evita que bordas negativas sejam zeradas em filtros derivativos (Sobel, Laplaciano).
-   - `modo="abs_fixa"`: divide $|G|$ por uma constante teórica `escala_max` (ex.: $4 \times 255 = 1020$ para Sobel) para comparações em escala absoluta.
-   - `modo="sinal"`: mapeia $0 \mapsto 128$, preservando visualmente bordas positivas (claras) e negativas (escuras).
+   - `modo="abs_norm"`: aplica $|G|$ e reescalona por $\max(|G|)$ para `[0, 255]` — evita que bordas negativas sejam zeradas em filtros derivativos (Sobel, Laplaciano).
 
 ### Passo 6 — Fachada de Filtros Espaciais (`FiltroEspacial`)
 

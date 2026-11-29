@@ -15,25 +15,28 @@ class Correlacao2D:
             img = img[:, :, :3]
         if img.ndim not in (2, 3):
             raise ValueError("imagem deve ser 2D (cinza) ou 3D (H, W, C).")
+        if img.ndim == 3 and img.shape[2] == 0:
+            raise ValueError("imagem 3D deve possuir ao menos 1 canal.")
 
         return img, h
 
     @staticmethod
-    def zero_padding(imagem_2d, kh, kw):
-        """Cria moldura manual de zeros (sem np.pad) com âncora em (kh//2, kw//2)."""
+    def zero_padding(imagem_2d, kh, kw, pad_top=None, pad_left=None):
+        """Cria moldura manual de zeros (sem np.pad) com âncora padrão em (kh//2, kw//2)."""
         altura, largura = imagem_2d.shape
-        pad_top, pad_left = kh // 2, kw // 2
+        pad_top = kh // 2 if pad_top is None else pad_top
+        pad_left = kw // 2 if pad_left is None else pad_left
 
         padded = np.zeros((altura + kh - 1, largura + kw - 1), dtype=np.float64)
         padded[pad_top : pad_top + altura, pad_left : pad_left + largura] = imagem_2d
         return padded
 
     @classmethod
-    def _correlacionar_canal_didatica(cls, canal, kernel):
+    def _correlacionar_canal_didatica(cls, canal, kernel, pad_top=None, pad_left=None):
         """Laços explícitos por pixel (i, j) e elemento do kernel (u, v)."""
         altura, largura = canal.shape
         kh, kw = kernel.shape
-        padded = cls.zero_padding(canal, kh, kw)
+        padded = cls.zero_padding(canal, kh, kw, pad_top=pad_top, pad_left=pad_left)
         saida = np.zeros((altura, largura), dtype=np.float64)
 
         for i in range(altura):
@@ -46,11 +49,11 @@ class Correlacao2D:
         return saida
 
     @classmethod
-    def _correlacionar_canal_rapida(cls, canal, kernel):
+    def _correlacionar_canal_rapida(cls, canal, kernel, pad_top=None, pad_left=None):
         """Laços sobre os deslocamentos (u, v) do kernel somando fatias deslocadas."""
         altura, largura = canal.shape
         kh, kw = kernel.shape
-        padded = cls.zero_padding(canal, kh, kw)
+        padded = cls.zero_padding(canal, kh, kw, pad_top=pad_top, pad_left=pad_left)
         saida = np.zeros((altura, largura), dtype=np.float64)
 
         for u in range(kh):
@@ -59,19 +62,28 @@ class Correlacao2D:
         return saida
 
     @classmethod
-    def correlacionar(cls, imagem, kernel, didatica=False):
-        """Aplica correlação 2D não normalizada com zero padding; retorna float64."""
-        img, h = cls._preparar(imagem, kernel)
+    def _executar(cls, img, h, didatica=False, pad_top=None, pad_left=None):
         fn = cls._correlacionar_canal_didatica if didatica else cls._correlacionar_canal_rapida
-
         if img.ndim == 2:
-            return fn(img, h)
-
-        canais = [fn(img[:, :, c], h) for c in range(img.shape[2])]
+            return fn(img, h, pad_top=pad_top, pad_left=pad_left)
+        canais = [fn(img[:, :, c], h, pad_top=pad_top, pad_left=pad_left) for c in range(img.shape[2])]
         return np.stack(canais, axis=2)
 
     @classmethod
+    def correlacionar(cls, imagem, kernel, didatica=False):
+        """Aplica correlação 2D não normalizada com zero padding; retorna float64."""
+        img, h = cls._preparar(imagem, kernel)
+        return cls._executar(img, h, didatica=didatica)
+
+    @classmethod
     def convolucionar(cls, imagem, kernel, didatica=False):
-        """Convolução 2D via correlação com o kernel rotacionado em 180°."""
-        h_rot = np.asarray(kernel, dtype=np.float64)[::-1, ::-1]
-        return cls.correlacionar(imagem, h_rot, didatica=didatica)
+        """Convolução 2D via correlação com kernel rotacionado em 180° e âncora ajustada para kernels pares."""
+        img, h = cls._preparar(imagem, kernel)
+        kh, kw = h.shape
+        return cls._executar(
+            img,
+            h[::-1, ::-1],
+            didatica=didatica,
+            pad_top=(kh - 1) // 2,
+            pad_left=(kw - 1) // 2,
+        )

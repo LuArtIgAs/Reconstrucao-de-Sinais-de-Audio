@@ -28,7 +28,7 @@ class FiltroEspacial:
         magnitude = np.hypot(gx, gy)
         return gx, gy, magnitude
 
-    def laplaciano(self, imagem, diagonal=False):
+    def laplaciano(self, imagem):
         """Retorna resposta do Laplaciano em float64 sobre a imagem em escala de cinza."""
         cinza = ManipuladorImagem.para_cinza(imagem)
-        return self.aplicar(cinza, Kernels.laplaciano(diagonal=diagonal))
+        return self.aplicar(cinza, Kernels.laplaciano())

@@ -5,30 +5,38 @@ class Kernels:
     """Fábrica de máscaras (kernels) 2D para testes do Requisito 1 e pipeline do Requisito 2."""
 
     @staticmethod
-    def identidade(tamanho=3):
-        if tamanho < 1 or tamanho % 2 == 0:
-            raise ValueError("tamanho da identidade deve ser ímpar positivo.")
+    def _eh_inteiro(valor):
+        return isinstance(valor, (int, np.integer)) and not isinstance(valor, bool)
+
+    @classmethod
+    def identidade(cls, tamanho=3):
+        if not cls._eh_inteiro(tamanho) or tamanho < 1 or tamanho % 2 == 0:
+            raise ValueError("tamanho da identidade deve ser inteiro ímpar positivo.")
         h = np.zeros((tamanho, tamanho), dtype=np.float64)
         h[tamanho // 2, tamanho // 2] = 1.0
         return h
 
-    @staticmethod
-    def media(altura=3, largura=None):
+    @classmethod
+    def media(cls, altura=3, largura=None):
         largura = altura if largura is None else largura
-        if altura < 1 or largura < 1:
-            raise ValueError("dimensões do kernel devem ser positivas.")
+        if not cls._eh_inteiro(altura) or not cls._eh_inteiro(largura) or altura < 1 or largura < 1:
+            raise ValueError("dimensões do kernel devem ser inteiros positivos.")
         return np.full((altura, largura), 1.0 / (altura * largura), dtype=np.float64)
 
-    @staticmethod
-    def gaussiano(tamanho=3, sigma=1.0):
-        if tamanho < 1 or tamanho % 2 == 0:
-            raise ValueError("tamanho do gaussiano deve ser ímpar positivo.")
-        if sigma <= 0:
-            raise ValueError("sigma deve ser positivo.")
+    @classmethod
+    def gaussiano(cls, tamanho=3, sigma=1.0):
+        if not cls._eh_inteiro(tamanho) or tamanho < 1 or tamanho % 2 == 0:
+            raise ValueError("tamanho do gaussiano deve ser inteiro ímpar positivo.")
+        sigma_f = float(sigma)
+        if not np.isfinite(sigma_f) or sigma_f <= 0.0:
+            raise ValueError("sigma deve ser finito e positivo.")
+        denom = 2.0 * (sigma_f**2)
+        if denom == 0.0:
+            return cls.identidade(tamanho)
         raio = tamanho // 2
         eixo = np.arange(-raio, raio + 1, dtype=np.float64)
         xx, yy = np.meshgrid(eixo, eixo)
-        h = np.exp(-(xx**2 + yy**2) / (2.0 * sigma**2))
+        h = np.exp(-(xx**2 + yy**2) / denom)
         return h / np.sum(h)
 
     @staticmethod
@@ -40,7 +48,5 @@ class Kernels:
         return np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]], dtype=np.float64)
 
     @staticmethod
-    def laplaciano(diagonal=False):
-        if diagonal:
-            return np.array([[1, 1, 1], [1, -8, 1], [1, 1, 1]], dtype=np.float64)
+    def laplaciano():
         return np.array([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=np.float64)
