@@ -19,12 +19,14 @@ def desenhar(ax, idx, folga, titulo):
         d = b - a
         ax.annotate(f"{d}", ((a + b) / 2, 1.15), ha="center", fontsize=8, color="red" if d > folga else "gray")
     ax.set_xlim(min(idx) - 1, max(idx) + 1); ax.set_ylim(-.2, 1.5); ax.set_yticks([])
-    ax.set_title(f"{titulo}  (folga={folga}) → {len(grupos)} grupos: " + str([list(map(int, g)) for g in grupos]), fontsize=10)
+    n = len(grupos)
+    ax.set_title(f"{titulo}  (folga={folga}) → {n} grupo{'s' if n != 1 else ''}: " + str([list(map(int, g)) for g in grupos]), fontsize=10)
 
-fig, axs = plt.subplots(3, 1, figsize=(14, 6))
+fig, axs = plt.subplots(4, 1, figsize=(14, 9), gridspec_kw={"hspace": 0.9})
 desenhar(axs[0], [3, 4, 5, 9, 10], 2, "01a — exemplo da docstring")
 desenhar(axs[1], [3, 4, 5, 9, 10], 4, "01b — mesma lista, folga maior")
 desenhar(axs[2], [1, 2, 4, 5, 6, 12, 13, 17, 18, 19, 20], 2, "01c — linha de grade 'quebrada'")
+desenhar(axs[3], [0, 2, 4, 6, 8, 10], 2, "01d — encadeamento: compara com o vizinho, não com o início")
 fig.suptitle("01 — Números acima = distância ao anterior (vermelho = maior que a folga → corta)")
 salvar(fig, P, "01_exemplos.png")
 

@@ -15,6 +15,117 @@ Requisito 1 (correlação 2D do zero)            Requisito 2 (imagem → áudio)
 
 ---
 
+## Ordem de execução do pipeline (para estudar)
+
+A numeração das pastas agrupa as funções **por módulo**. Já a árvore abaixo mostra a **ordem real das chamadas** quando você roda `python reconstruir_audio.py`. Cada linha traz o número da pasta entre colchetes. Para estudar, leia de cima para baixo: cada função aparece logo depois de quem a chama, e as funções auxiliares aparecem no ponto em que são usadas pela primeira vez.
+
+```
+python reconstruir_audio.py
+└─ PipelineRequisito2.__init__                                   [52]
+   ├─ SegmentadorGraficos.__init__                               [29]
+   ├─ ExtratorSinalAudio.__init__                                [38]
+   │  └─ FiltroEspacial.__init__                                 [17]
+   └─ AnalisadorAudio()                                          [51]
+
+└─ PipelineRequisito2.executar                                   [52]
+   │
+   ├─ 0) ENTRADA
+   │  └─ ManipuladorImagem.carregar(Figure1.png)                 [01]
+   │
+   ├─ 1–2) SEGMENTAÇÃO: SegmentadorGraficos.segmentar            [29]
+   │  ├─ _garantir_rgb                                           [22]
+   │  ├─ detectar_faixas_paineis                                 [25]
+   │  │  ├─ _garantir_rgb                                        [22]
+   │  │  ├─ ManipuladorImagem.para_cinza                         [02]
+   │  │  └─ _agrupar_indices                                     [23]
+   │  └─ para cada painel (Normal, Still, VSD):
+   │     ├─ _detectar_area_util                    (Etapa 1)     [26]
+   │     │  ├─ _garantir_rgb                                     [22]
+   │     │  ├─ ManipuladorImagem.para_cinza                      [02]
+   │     │  ├─ _agrupar_indices  (colunas da grade)              [23]
+   │     │  ├─ _centros_dos_grupos                               [24]
+   │     │  ├─ _agrupar_indices  (linhas da grade)               [23]
+   │     │  └─ _centros_dos_grupos                               [24]
+   │     ├─ _proeminencia_azul                     (Etapa 2)     [27]
+   │     └─ _remover_textos_e_ruidos               (Etapa 2)     [28]
+   │     → RoiGrafico
+   │
+   ├─ 3–5) EXTRAÇÃO: ExtratorSinalAudio.processar  (×3, um por ROI)   [38]
+   │  ├─ filtrar_estrutura                         (Etapa 3)     [30]
+   │  │  ├─ FiltroEspacial.gaussiano                             [19]
+   │  │  │  ├─ Kernels.gaussiano                                 [07]
+   │  │  │  │  └─ _validar_impar_positivo → _eh_inteiro          [04]
+   │  │  │  └─ FiltroEspacial.aplicar                            [17]
+   │  │  │     └─ Correlacao2D.correlacionar                     [15]
+   │  │  │        ├─ _preparar                                   [10]
+   │  │  │        └─ _executar                                   [14]
+   │  │  │           └─ _correlacionar_canal_rapida (por canal)  [13]
+   │  │  │              └─ zero_padding                          [11]
+   │  │  ├─ FiltroEspacial.sobel                                 [20]
+   │  │  │  ├─ ManipuladorImagem.para_cinza                      [02]
+   │  │  │  ├─ Kernels.sobel_x, Kernels.sobel_y                  [08]
+   │  │  │  └─ aplicar → correlacionar (×2)        (mesma cadeia acima)
+   │  │  └─ FiltroEspacial.laplaciano                            [21]
+   │  │     ├─ ManipuladorImagem.para_cinza                      [02]
+   │  │     ├─ Kernels.laplaciano                                [09]
+   │  │     └─ aplicar → correlacionar             (mesma cadeia acima)
+   │  ├─ extrair_curva_1d                          (Etapa 4)     [35]
+   │  │  ├─ _interpolar_lacunas  (centroide, topo, base)         [31]
+   │  │  ├─ _estimar_meia_espessura                              [32]
+   │  │  ├─ _extremos_plato      (centroide, topo, base)         [33]
+   │  │  └─ _taxa_aderencia                                      [34]
+   │  ├─ reamostrar_e_quantizar                    (Etapa 5)     [36]
+   │  └─ salvar_wav                                (Etapa 5)     [37]
+   │  → SinalReconstruido
+   │
+   ├─ RELATÓRIO: AnalisadorAudio.gerar_relatorio_artefatos       [51]
+   │  ├─ para cada sinal:
+   │  │  ├─ salvar_intermediarias                                [48]
+   │  │  │  ├─ ManipuladorImagem.salvar → para_uint8 (×8)        [03]
+   │  │  │  ├─ _imagem_diagnostico_textos                        [47]
+   │  │  │  └─ _plotar_pipeline_sinal                            [48]
+   │  │  │     ├─ _imagem_diagnostico_textos                     [47]
+   │  │  │     ├─ _cor                                           [51]
+   │  │  │     └─ _salvar_figura                                 [51]
+   │  │  └─ calcular_metricas                                    [46]
+   │  │     ├─ _espectro_fft  (ciclo inteiro)                    [39]
+   │  │     ├─ _janela_sistole                                   [45]
+   │  │     ├─ _recortar_sistole → _janela_sistole, _limitar     [45]
+   │  │     ├─ _espectro_fft  (sístole)                          [39]
+   │  │     ├─ _fracao_banda  (3 bandas × ciclo/sístole)         [44]
+   │  │     ├─ _freq_pico                                        [42]
+   │  │     ├─ _centroide_espectral                              [43]
+   │  │     ├─ _rms_pct                                          [41]
+   │  │     └─ _zcr_hz → _contar_cruzamentos_zero                [40]
+   │  ├─ salvar_visao_geral_segmentacao                          [49]
+   │  ├─ salvar_comparativo_formas_onda                          [49]
+   │  │  └─ _janela_sistole                                      [45]
+   │  ├─ salvar_analise_espectral                                [49]
+   │  │  ├─ _salvar_comparativo_fft                              [49]
+   │  │  │  ├─ _espectro_fft                                     [39]
+   │  │  │  └─ _recortar_sistole                                 [45]
+   │  │  └─ _salvar_espectrogramas                               [50]
+   │  └─ grava metricas_reconstrucao.json
+   │
+   └─ _imprimir_tabela_resumo                                    [52]
+```
+
+**Fora do caminho principal.** Estas funções existem e têm pasta própria, mas `reconstruir_audio.py` não as chama. Elas são usadas em `testar_requisito1.py` ou servem só para ensinar:
+
+- `_correlacionar_canal_didatica` [12]: só roda com `didatica=True` (o pipeline usa a versão rápida [13]).
+- `convolucionar` [16], `Kernels.identidade` [05], `Kernels.media` [06], `FiltroEspacial.media` [18].
+
+### Roteiro de estudo sugerido
+
+1. **Base do Req. 1, de baixo para cima:** 01 → 02 → 03 → 04 → 07 → 08 → 09 → 10 → 11 → 13 → 14 → 15 → 17 → 19 → 20 → 21. Depois, se quiser, os extras: 05, 06, 12, 16, 18.
+2. **Segmentação:** 22 → 23 → 24 → 25 → 26 → 27 → 28 → 29 (este fecha a etapa).
+3. **Extração:** 30 → 31 → 32 → 33 → 34 → 35 → 36 → 37 → 38 (este fecha a etapa).
+4. **Métricas:** 39 → 40 → 41 → 42 → 43 → 44 → 45 → 46.
+5. **Figuras e relatório:** 47 → 48 → 49 → 50 → 51.
+6. **Orquestrador:** 52, que amarra tudo.
+
+---
+
 ## Requisito 1: correlação 2D do zero
 
 ### `src/imagem.py`: `ManipuladorImagem`

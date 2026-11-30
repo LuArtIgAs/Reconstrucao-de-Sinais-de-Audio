@@ -85,3 +85,104 @@ ax.annotate("", (cv[0] - x0, 15), (cv[1] - x0, 15), arrowprops=dict(arrowstyle="
 ax.text(cv[1] - x0 + 8, 18, f"dx = {geo.dx_grade} px = 50 ms", color="blue", fontsize=10, bbox=dict(facecolor="white", alpha=.85))
 ax.set_title(f"05 — Retorno: bbox={geo.bbox}, y_zero={geo.y_zero}, px_por_100pct={geo.px_por_100pct}, dx={geo.dx_grade}, n={geo.n_intervalos}, dur={geo.duracao_s}s", fontsize=9)
 salvar(fig, P, "05_calibracao_resultado.png")
+
+
+
+# ----------------------------------------------------------------------
+# Painel (c) VSD: usado nos contraexemplos 06 e 07 (o sopro denso é o pior caso)
+# ----------------------------------------------------------------------
+roi_c = segmentar()[2]
+pc_ = roi_c.roi_painel
+geo_c = S._detectar_area_util(pc_)
+cz_c = ManipuladorImagem.para_cinza(pc_)
+ac_c = (pc_.max(2).astype(np.int16) - pc_.min(2).astype(np.int16)) < LIMIAR_ACROMATICO
+a0, a1 = geo_c.bbox[0], geo_c.bbox[1]
+Wc = pc_.shape[1]
+
+
+def centros_verticais(mascara_grade):
+    frac = mascara_grade[a0:a1 + 1].mean(axis=0)
+    cs = S._centros_dos_grupos(S._agrupar_indices(np.where(frac > FRAC_PIXELS_GRADE)[0], FOLGA_GRADE),
+                               MARGEM_ESQ_GRADE_V, Wc - MARGEM_DIR_GRADE_V)
+    return frac, cs
+
+
+fr_c, cv_c = centros_verticais(ac_c & (cz_c < LIMIAR_LINHA_GRADE))
+
+# ----------------------------------------------------------------------
+# 06 — Contraexemplo: sem a máscara acromática
+# ----------------------------------------------------------------------
+fr_sem, cv_sem = centros_verticais(cz_c < LIMIAR_LINHA_GRADE)   # só "escuro", sem exigir "sem cor"
+dx_sem = float(np.median(np.diff(cv_sem)))
+n_sem = int(round((cv_sem[-1] - cv_sem[0]) / dx_sem))
+falsos = [c for c in cv_sem if min(abs(c - v) for v in cv_c) > 3]
+fig, axs = plt.subplots(2, 1, figsize=(15, 7.5), sharex=True)
+axs[0].imshow(pc_[a0:a1 + 1], aspect="auto")
+for c in cv_sem:
+    axs[0].axvline(c, color="red" if c in falsos else "lime", lw=1.8 if c in falsos else 1)
+axs[0].set_title(f"06a — painel (c) SEM a máscara acromática: {len(cv_sem)} 'linhas verticais' ({len(falsos)} falsas, em vermelho)"
+                 f"  →  dx = {dx_sem:.1f} px, n = {n_sem}, duração = {n_sem * 0.05:.2f} s  ✗", fontsize=10)
+axs[1].plot(fr_sem, color="red", lw=.9, label="sem máscara (cinza < 240)")
+axs[1].plot(fr_c, color="k", lw=.9, label="com máscara (acromático E cinza < 240)")
+axs[1].axhline(FRAC_PIXELS_GRADE, color="orange", ls="--", label=f"limiar {FRAC_PIXELS_GRADE}")
+axs[1].set_ylabel("fração por coluna"); axs[1].legend(loc="upper right", fontsize=9)
+axs[1].set_title(f"06b — COM a máscara a curva azul não conta: dx = {geo_c.dx_grade} px, n = {geo_c.n_intervalos}, "
+                 f"duração = {geo_c.duracao_s} s  ✓", fontsize=10)
+salvar(fig, P, "06_sem_mascara_acromatica.png")
+print(f"sem mascara (c): {len(cv_sem)} linhas, falsas={falsos}, dx={dx_sem}, n={n_sem}")
+
+# ----------------------------------------------------------------------
+# 07 — Robustez: linha vertical perdida no painel (c) VSD
+# ----------------------------------------------------------------------
+d_c = np.diff(cv_c)
+i_buraco = int(np.argmax(d_c)); x_perdida = (cv_c[i_buraco] + cv_c[i_buraco + 1]) / 2
+fig, axs = plt.subplots(1, 2, figsize=(17, 5), gridspec_kw={"width_ratios": [2.2, 1]})
+axs[0].imshow(pc_[a0:a1 + 1], aspect="auto")
+for c in cv_c: axs[0].axvline(c, color="lime", lw=1)
+axs[0].axvline(x_perdida, color="red", lw=2, ls="--")
+axs[0].text(x_perdida + 6, 150, f"linha perdida\n(x ≈ {x_perdida:.0f}, coberta\npelo sopro)", color="red", fontsize=9,
+            bbox=dict(facecolor="white", alpha=.85))
+axs[0].set_title(f"07a — painel (c) VSD: {len(cv_c)} linhas detectadas em vez de 11")
+cores = ["red" if i == i_buraco else "tab:blue" for i in range(len(d_c))]
+axs[1].bar(range(len(d_c)), d_c, color=cores)
+axs[1].axhline(np.median(d_c), color="green", lw=2, label=f"mediana = {np.median(d_c):.1f}")
+axs[1].axhline(np.mean(d_c), color="orange", lw=2, ls="--", label=f"média = {np.mean(d_c):.1f}")
+axs[1].set_xlabel("intervalo entre linhas vizinhas"); axs[1].set_ylabel("px"); axs[1].legend(fontsize=9)
+n_med = round((cv_c[-1] - cv_c[0]) / np.median(d_c)); n_mean = round((cv_c[-1] - cv_c[0]) / np.mean(d_c))
+axs[1].set_title(f"07b — diff: com mediana n = {n_med} ✓   |   com média n = {n_mean} ✗", fontsize=10)
+salvar(fig, P, "07_robustez_linha_perdida.png")
+print(f"vsd: {len(cv_c)} linhas, perdida x~{x_perdida}, mediana={np.median(d_c)}, media={np.mean(d_c):.2f}, n_med={n_med}, n_mean={n_mean}")
+
+# ----------------------------------------------------------------------
+# 08 — Zoom: de pixels a um centro de linha de grade (painel (a), x ≈ 98)
+# ----------------------------------------------------------------------
+zx0, zx1, zy0, zy1 = 94, 104, 42, 52                     # janela em coordenadas do painel
+zoom = cinza[zy0:zy1, zx0:zx1]
+eh_g = ac[zy0:zy1, zx0:zx1] & (zoom < LIMIAR_LINHA_GRADE)
+fig, axs = plt.subplots(1, 3, figsize=(19, 5.2), gridspec_kw={"width_ratios": [1.25, 1.1, 0.9]})
+axs[0].imshow(zoom, cmap="gray", vmin=0, vmax=255)
+for (i, j), v in np.ndenumerate(zoom):
+    axs[0].text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=8,
+                color="red" if eh_g[i, j] else ("white" if v < 128 else "black"), weight="bold" if eh_g[i, j] else None)
+axs[0].set_xticks(range(zx1 - zx0)); axs[0].set_xticklabels(range(zx0, zx1))
+axs[0].set_yticks(range(zy1 - zy0)); axs[0].set_yticklabels(range(zy0, zy1))
+axs[0].set_title("08a — cinza de cada pixel (vermelho = pixel de grade:\nacromático E < 240)", fontsize=10)
+axs[0].set_xlabel("coluna x"); axs[0].set_ylabel("linha y (painel)")
+xs_ = np.arange(zx0, zx1)
+cores_ = ["tab:green" if frac_c[x] > FRAC_PIXELS_GRADE else "lightgray" for x in xs_]
+axs[1].bar(xs_, frac_c[xs_], color=cores_)
+axs[1].axhline(FRAC_PIXELS_GRADE, color="orange", ls="--", label=f"limiar {FRAC_PIXELS_GRADE}")
+for x in xs_: axs[1].text(x, frac_c[x] + .02, f"{frac_c[x]:.2f}", ha="center", fontsize=8)
+axs[1].set_xticks(xs_); axs[1].set_ylim(0, 1.12); axs[1].legend(fontsize=9)
+axs[1].set_title(f"08b — fração de pixels de grade em cada coluna\n(nas {ry1 - ry0 + 1} linhas ry0..ry1)", fontsize=10)
+grupo = [int(x) for x in xs_ if frac_c[x] > FRAC_PIXELS_GRADE]
+axs[2].axis("off")
+axs[2].text(0.02, 0.95,
+            "08c — de colunas a um centro\n\n"
+            f"colunas > {FRAC_PIXELS_GRADE}:  {grupo}\n\n"
+            f"_agrupar_indices(folga={FOLGA_GRADE})\n   → um grupo: {grupo}\n\n"
+            f"_centros_dos_grupos\n   → média = {np.mean(grupo):.1f}\n\n"
+            "A linha tem 2 px de espessura,\nmas vira UM número: x = "
+            f"{np.mean(grupo):.1f}.\n\nO mesmo vale para os eixos:\n[31, 32, 33] → 32.0   e   [698, 699, 700] → 699.0",
+            va="top", fontsize=11, family="monospace")
+salvar(fig, P, "08_zoom_linha_de_grade.png")
