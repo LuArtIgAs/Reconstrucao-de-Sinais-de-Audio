@@ -1,4 +1,5 @@
-"""Entrada e saída de imagens: carregar, converter para cinza e exportar com segurança.
+"""
+Entrada e saída de imagens: carregar, converter para cinza.
 
 Toda a matemática do projeto trabalha em float64. Este módulo faz a ponte
 entre arquivos de imagem (uint8) e essas matrizes.
@@ -23,13 +24,12 @@ class ManipuladorImagem:
     def carregar(caminho: str | Path, modo: str = "RGB") -> np.ndarray:
         """Carrega uma imagem do disco como matriz uint8.
 
-        Args:
-            caminho: Arquivo de imagem (PNG, TIFF, ...).
-            modo: Modo do Pillow para conversão (``'RGB'``, ``'RGBA'`` ou ``'L'``).
+    
+        caminho: Arquivo de imagem (PNG, TIFF, ...).
+        modo: Modo do Pillow para conversão (``'RGB'``, ``'RGBA'`` ou ``'L'``).
 
-        Returns:
-            ``(H, W)`` se ``modo == 'L'``; senão ``(H, W, C)``. A matriz é uma
-            cópia gravável, independente do buffer do Pillow.
+        ``(H, W)`` se ``modo == 'L'``; senão ``(H, W, C)``. A matriz é uma
+        cópia gravável, independente do buffer do Pillow.
         """
         with Image.open(caminho) as im:
             im_conv = im.convert(modo)
@@ -46,8 +46,7 @@ class ManipuladorImagem:
         Aceita imagem já em cinza ``(H, W)``, ``(H, W, 1)`` ou RGB/RGBA (o alfa
         é ignorado).
 
-        Raises:
-            ValueError: Se a forma da imagem não for suportada.
+        ValueError: Se a forma da imagem não for suportada.
         """
         img = np.asarray(imagem, dtype=np.float64)
         if img.ndim == 2:
@@ -62,15 +61,13 @@ class ManipuladorImagem:
     def para_uint8(matriz: np.ndarray, modo: str = "clip") -> np.ndarray:
         """Converte o resultado float64 de um filtro para uint8 exibível.
 
-        Modos:
-          - ``'clip'``: para filtros passa-baixa / identidade (soma dos pesos ~ 1).
-            A saída já está em [0, 255]; basta arredondar e cortar o excesso.
-          - ``'abs_norm'``: para filtros derivativos (Sobel, Laplaciano), cuja
-            saída tem valores negativos e faixa arbitrária. Usa ``|x|`` e escala
-            o maior valor para 255.
+        - ``'clip'``: para filtros passa-baixa / identidade (soma dos pesos ~ 1).
+        A saída já está em [0, 255]; basta arredondar e cortar o excesso.
+        - ``'abs_norm'``: para filtros derivativos (Sobel, Laplaciano), cuja
+        saída tem valores negativos e faixa arbitrária. Usa ``|x|`` e escala
+        o maior valor para 255.
 
-        Raises:
-            ValueError: Se ``modo`` for desconhecido.
+        ValueError: Se ``modo`` for desconhecido.
         """
         arr = np.asarray(matriz, dtype=np.float64)
 
@@ -92,8 +89,7 @@ class ManipuladorImagem:
 
         Cria as pastas intermediárias se necessário.
 
-        Returns:
-            Caminho do arquivo gravado.
+        Caminho do arquivo gravado.
         """
         destino = Path(caminho)
         destino.parent.mkdir(parents=True, exist_ok=True)

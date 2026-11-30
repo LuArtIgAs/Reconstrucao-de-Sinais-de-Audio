@@ -1,8 +1,5 @@
-"""Filtros espaciais de alto nível (média, Gaussiano, Sobel, Laplaciano).
-
-Fachada fina sobre :class:`~src.correlacao.Correlacao2D`: cada método só
-escolhe o kernel certo. É a interface que o Requisito 2 usa para reaproveitar
-o Requisito 1.
+"""
+Filtros espaciais de alto nível (média, Gaussiano, Sobel, Laplaciano).
 """
 
 import numpy as np
@@ -17,9 +14,8 @@ class FiltroEspacial:
 
     def __init__(self, didatica: bool = False) -> None:
         """
-        Args:
-            didatica: Se True, todas as correlações usam a versão com laços
-                explícitos (lenta, mas espelha a fórmula).
+        didatica: Se True, todas as correlações usam a versão com laços
+            explícitos (lenta, mas espelha a fórmula).
         """
         self.didatica = didatica
 
@@ -41,8 +37,7 @@ class FiltroEspacial:
         Bordas são uma propriedade da intensidade, não da cor, por isso a
         imagem é convertida para cinza antes.
 
-        Returns:
-            ``(gx, gy, magnitude)`` em float64, com ``magnitude = sqrt(gx² + gy²)``.
+        ``(gx, gy, magnitude)`` em float64, com ``magnitude = sqrt(gx² + gy²)``.
         """
         cinza = ManipuladorImagem.para_cinza(imagem)
         gx = self.aplicar(cinza, Kernels.sobel_x())

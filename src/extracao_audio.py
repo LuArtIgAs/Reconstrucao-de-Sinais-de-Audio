@@ -61,13 +61,12 @@ class ExtratorSinalAudio:
         didatica: bool = False,
     ) -> None:
         """
-        Args:
-            fs: Taxa de amostragem do áudio de saída (Hz).
-            tamanho_gauss, sigma_gauss: Parâmetros do Gaussiano da Etapa 3. Um
-                kernel pequeno remove o serrilhado sem achatar picos estreitos.
-            ganho_pico: Fração do fundo de escala usada pelo maior pico do WAV.
-                Abaixo de 1.0 para sobrar margem e evitar clipping.
-            didatica: Repassado ao :class:`FiltroEspacial`.
+        fs: Taxa de amostragem do áudio de saída (Hz).
+        tamanho_gauss, sigma_gauss: Parâmetros do Gaussiano da Etapa 3. Um
+            kernel pequeno remove o serrilhado sem achatar picos estreitos.
+        ganho_pico: Fração do fundo de escala usada pelo maior pico do WAV.
+            Abaixo de 1.0 para sobrar margem e evitar clipping.
+        didatica: Repassado ao :class:`FiltroEspacial`.
         """
         self.fs = int(fs)
         self.tamanho_gauss = int(tamanho_gauss)
@@ -75,14 +74,11 @@ class ExtratorSinalAudio:
         self.ganho_pico = float(ganho_pico)
         self.filtro = FiltroEspacial(didatica=didatica)
 
-    # ------------------------------------------------------------------
     # Etapa 3 — filtragem espacial (reuso do Requisito 1)
-    # ------------------------------------------------------------------
     def filtrar_estrutura(self, mapa_curva_limpa: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Aplica suavização Gaussiana e detecção de bordas (Sobel/Laplaciano) do Req. 1.
 
-        Returns:
-            ``(mapa_suavizado, magnitude_sobel, laplaciano)``, todos float64.
+        ``(mapa_suavizado, magnitude_sobel, laplaciano)``, todos float64.
         """
         mapa_suavizado = self.filtro.gaussiano(
             mapa_curva_limpa, tamanho=self.tamanho_gauss, sigma=self.sigma_gauss
@@ -91,9 +87,7 @@ class ExtratorSinalAudio:
         laplaciano = self.filtro.laplaciano(mapa_suavizado)
         return mapa_suavizado, magnitude_sobel, laplaciano
 
-    # ------------------------------------------------------------------
     # Etapa 3b — extração da curva 1D y(x)
-    # ------------------------------------------------------------------
     @staticmethod
     def _extremos_plato(valores: np.ndarray, tol: float = 1e-6) -> tuple[np.ndarray, np.ndarray]:
         """Marca mínimos e máximos locais, tratando platôs (topos planos) como um extremo só.
@@ -105,8 +99,7 @@ class ExtratorSinalAudio:
         um mínimo (o análogo vale para máximo). Os extremos da série nunca são
         marcados.
 
-        Returns:
-            ``(eh_minimo, eh_maximo)``: máscaras booleanas do tamanho de ``valores``.
+        ``(eh_minimo, eh_maximo)``: máscaras booleanas do tamanho de ``valores``.
         """
         n = len(valores)
         eh_min = np.zeros(n, dtype=bool)
@@ -146,13 +139,11 @@ class ExtratorSinalAudio:
           4. **Aderência**: fração das colunas em que o ponto final cai sobre um
              pixel real da curva (métrica de qualidade).
 
-        Args:
-            roi: ROI com ``mascara_curva`` e ``y_zero``.
-            mapa_suavizado: Saída Gaussiana da Etapa 3 (mesma forma da máscara).
+        roi: ROI com ``mascara_curva`` e ``y_zero``.
+        mapa_suavizado: Saída Gaussiana da Etapa 3 (mesma forma da máscara).
 
-        Returns:
-            ``(y_refinado, colunas_interpoladas, taxa_aderencia)``. Em ``y``, 0 é
-            o topo da imagem (cresce para baixo).
+        ``(y_refinado, colunas_interpoladas, taxa_aderencia)``. Em ``y``, 0 é
+        o topo da imagem (cresce para baixo).
         """
         altura, largura = mapa_suavizado.shape
         indices_linha = np.arange(altura, dtype=np.float64)  # 0, 1, 2, ... (altura de cada linha)
@@ -274,23 +265,20 @@ class ExtratorSinalAudio:
 
         return acertos / max(len(colunas_com_curva), 1)  # max(..., 1) evita divisão por zero
 
-    # ------------------------------------------------------------------
     # Etapa 4 — escala física, reamostragem e quantização
-    # ------------------------------------------------------------------
     def reamostrar_e_quantizar(
         self, roi: RoiGrafico, y_extraido: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Converte pixels para escala física, remove DC, reamostra para ``fs`` e quantiza em 16 bits.
 
-        Returns:
-            ``(sinal_fisico, t_audio, sinal_reamostrado_fisico, pcm_int16)``:
+        ``(sinal_fisico, t_audio, sinal_reamostrado_fisico, pcm_int16)``:
 
-            - ``sinal_fisico``: uma amostra por coluna de pixel, em fração de
-              100% (1.0 = +100%), sem DC.
-            - ``t_audio``: instantes das amostras de áudio (s), ``duracao * fs`` pontos.
-            - ``sinal_reamostrado_fisico``: sinal em ``fs`` Hz, ainda em escala
-              física (comparável entre os 3 gráficos).
-            - ``pcm_int16``: mesmo sinal normalizado por ``ganho_pico`` e quantizado.
+        - ``sinal_fisico``: uma amostra por coluna de pixel, em fração de
+            100% (1.0 = +100%), sem DC.
+        - ``t_audio``: instantes das amostras de áudio (s), ``duracao * fs`` pontos.
+        - ``sinal_reamostrado_fisico``: sinal em ``fs`` Hz, ainda em escala
+            física (comparável entre os 3 gráficos).
+        - ``pcm_int16``: mesmo sinal normalizado por ``ganho_pico`` e quantizado.
         """
         largura = len(y_extraido)
 
@@ -321,9 +309,7 @@ class ExtratorSinalAudio:
         pcm_int16 = np.clip(np.round(sinal_5k_norm * PCM16_MAX), -32768, 32767).astype(np.int16)
         return sinal_fisico, t_audio, sinal_5k_fisico, pcm_int16
 
-    # ------------------------------------------------------------------
     # Etapa 5 — gravação do WAV
-    # ------------------------------------------------------------------
     @staticmethod
     def salvar_wav(pcm_int16: np.ndarray, caminho: str | Path, fs: int = 5000) -> Path:
         """Grava um .wav PCM 16 bits, mono, na taxa ``fs``.
@@ -331,8 +317,7 @@ class ExtratorSinalAudio:
         Usa o módulo ``wave`` da biblioteca padrão; o formato WAV exige
         amostras little-endian.
 
-        Returns:
-            Caminho do arquivo gravado.
+        Caminho do arquivo gravado.
         """
         destino = Path(caminho)
         destino.parent.mkdir(parents=True, exist_ok=True)
@@ -345,16 +330,13 @@ class ExtratorSinalAudio:
             wav.writeframes(dados.tobytes())
         return destino
 
-    # ------------------------------------------------------------------
     # Ponto de entrada das Etapas 3–5
-    # ------------------------------------------------------------------
     def processar(self, roi: RoiGrafico, dir_wav: str | Path | None = None) -> SinalReconstruido:
         """Executa as Etapas 3, 4 e 5 para uma ROI.
 
-        Args:
-            roi: Saída da segmentação (Etapas 1–2).
-            dir_wav: Pasta onde gravar ``<roi.nome>.wav``. Se ``None``, não grava
-                arquivo (útil em testes).
+        roi: Saída da segmentação (Etapas 1–2).
+        dir_wav: Pasta onde gravar ``<roi.nome>.wav``. Se ``None``, não grava
+            arquivo (útil em testes).
         """
         mapa_suavizado, magnitude_sobel, laplaciano = self.filtrar_estrutura(roi.mapa_curva_limpa)
         y_refinado, colunas_interpoladas, aderencia = self.extrair_curva_1d(roi, mapa_suavizado)

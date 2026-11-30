@@ -1,8 +1,6 @@
 """Requisito 2: reconstrói os 3 áudios cardíacos a partir de Figure1.png.
 
-Uso::
-
-    python reconstruir_audio.py
+python3 reconstruir_audio.py
 
 Pipeline (cada etapa vive em um módulo de ``src/``)::
 

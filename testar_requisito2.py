@@ -1,8 +1,6 @@
 """Validação do Requisito 2 (pipeline de reconstrução de áudio).
 
-Uso::
-
-    python testar_requisito2.py
+python3 testar_requisito2.py
 
 Duas partes:
 
@@ -37,9 +35,7 @@ AZUL_CURVA = [20, 50, 220]
 NOMES_SINAIS = ("normal", "still", "vsd")
 
 
-# ----------------------------------------------------------------------
 # Helpers para montar gráficos sintéticos
-# ----------------------------------------------------------------------
 def _desenhar_senoide(
     plot: np.ndarray, freq_hz: float, amp: float, y_zero: float, px_100: float, duracao_s: float
 ) -> np.ndarray:
@@ -48,8 +44,7 @@ def _desenhar_senoide(
     Cada coluna é preenchida verticalmente até a próxima amostra, para que o
     traço não fique com buracos em trechos íngremes.
 
-    Returns:
-        O próprio ``plot``, para encadear.
+    O próprio ``plot``, para encadear.
     """
     altura, largura = plot.shape[:2]
     t_px = np.linspace(0.0, duracao_s, largura, endpoint=True)
@@ -116,11 +111,9 @@ def _contar_chamadas_correlacao() -> Iterator[dict[str, int]]:
     depois chama o original. Ao sair do bloco (mesmo com erro), o método
     original é restaurado.
 
-    Uso::
-
-        with _contar_chamadas_correlacao() as contador:
-            ...
-        print(contador["n"])
+    with _contar_chamadas_correlacao() as contador:
+        ...
+    print(contador["n"])
     """
     contador = {"n": 0}
     funcao_original = Correlacao2D.correlacionar.__func__  # a função "crua", sem o classmethod
@@ -149,9 +142,7 @@ class ValidadorRequisito2:
             RAIZ_PROJETO / "resultados" / "requisito2" if dir_saida is None else Path(dir_saida)
         )
 
-    # ------------------------------------------------------------------
     # Parte 1 — testes sintéticos (resposta conhecida)
-    # ------------------------------------------------------------------
     def validar_sinal_sintetico(self) -> None:
         """Valida remoção de rótulo azul, interpolação de oclusão interna, frequência e amplitude."""
         altura, largura = 220, 601
@@ -254,9 +245,7 @@ class ValidadorRequisito2:
 
         print("[OK] Teste sintético e regressões validados (120/300 Hz, oclusões, topo plano, RGBA, FFT/ZCR).")
 
-    # ------------------------------------------------------------------
     # Parte 2 — pipeline real em Figure1.png
-    # ------------------------------------------------------------------
     def executar(self) -> None:
         """Roda os testes sintéticos e depois o pipeline real, validando cada saída."""
         self.validar_sinal_sintetico()

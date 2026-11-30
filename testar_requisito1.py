@@ -1,8 +1,7 @@
-"""Validação do Requisito 1 (correlação 2D do zero) e geração das figuras de filtros.
+"""
+Validação do Requisito 1 (correlação 2D do zero) e geração das figuras de filtros.
 
-Uso::
-
-    python testar_requisito1.py
+python3 testar_requisito1.py
 
 Três blocos, executados em ordem:
 
@@ -21,8 +20,8 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # Backend sem janela: gera arquivos mesmo sem display.
-import matplotlib.pyplot as plt  # noqa: E402
+matplotlib.use("Agg")  
+import matplotlib.pyplot as plt  
 import numpy as np
 from scipy.ndimage import convolve, correlate  # SOMENTE para validação numérica
 
@@ -60,9 +59,7 @@ class ValidadorRequisito1:
         )
         self.filtro = FiltroEspacial()
 
-    # ------------------------------------------------------------------
     # 1. Validação matemática contra o SciPy
-    # ------------------------------------------------------------------
     def validar_matematica(self) -> None:
         """Compara correlação/convolução com ``scipy.ndimage`` e testa casos de borda."""
         rng = np.random.default_rng(0)  # Semente fixa: teste reprodutível.
@@ -115,9 +112,7 @@ class ValidadorRequisito1:
 
         print("[OK] Validação matemática (correlação e convolução em kernels variados, impulso, identidade, RGBA e bordas).")
 
-    # ------------------------------------------------------------------
     # 2. Exemplos numéricos do enunciado + desempenho
-    # ------------------------------------------------------------------
     def validar_exemplos_imagens(self) -> None:
         """Confere pixels calculados à mão e compara o tempo das versões didática e rápida."""
         # Shapes.png, média 3x3 (canal R):
@@ -153,9 +148,7 @@ class ValidadorRequisito1:
             f"({tempo_didatica / max(tempo_rapida, 1e-9):.0f}x mais rápida)."
         )
 
-    # ------------------------------------------------------------------
     # 3. Aplicação dos filtros e figuras
-    # ------------------------------------------------------------------
     def _salvar_comparativo(
         self,
         nome_arq: str,
