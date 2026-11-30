@@ -128,9 +128,7 @@ class AnalisadorAudio:
         "vsd": "#b91c1c",
     }
 
-    # ==================================================================
     # Utilitários de processamento de sinal
-    # ==================================================================
     @staticmethod
     def _espectro_fft(sinal: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
         """Espectro de amplitude unilateral com janela de Hann.
@@ -247,9 +245,7 @@ class AnalisadorAudio:
         fim = _limitar(amostra_fim, inicio, len(sinal))
         return sinal[inicio:fim]
 
-    # ==================================================================
     # Métricas
-    # ==================================================================
     def calcular_metricas(self, resultado: SinalReconstruido) -> MetricasSinal:
         """Calcula métricas temporais e espectrais do ciclo completo e da janela sistólica.
 
@@ -328,9 +324,7 @@ class AnalisadorAudio:
             "dc_offset_pcm": round(float(np.mean(resultado.pcm_int16)), 4),
         }
 
-    # ==================================================================
     # Utilitários de visualização
-    # ==================================================================
     def _cor(self, nome: str) -> str:
         """Cor fixa de cada sinal, para ser reconhecível em todas as figuras."""
         return self.CORES_SINAIS.get(nome, COR_PADRAO)
@@ -351,9 +345,7 @@ class AnalisadorAudio:
         fig.savefig(caminho, dpi=DPI_FIGURAS)
         plt.close(fig)
 
-    # ==================================================================
     # Figuras por sinal (intermediárias)
-    # ==================================================================
     def salvar_intermediarias(self, resultado: SinalReconstruido, dir_saida: str | Path) -> Path:
         """Salva as imagens de cada etapa de um sinal em ``intermediarias/<nome>/``.
 
@@ -444,9 +436,7 @@ class AnalisadorAudio:
 
         self._salvar_figura(fig, caminho)
 
-    # ==================================================================
     # Figuras comparativas (os 3 sinais juntos)
-    # ==================================================================
     def salvar_visao_geral_segmentacao(
         self, imagem_rgb: np.ndarray, resultados: list[SinalReconstruido], caminho: str | Path
     ) -> None:
@@ -574,9 +564,7 @@ class AnalisadorAudio:
         axes[-1].set_xlim(0.0, max(r.roi.duracao_s for r in resultados))
         self._salvar_figura(fig, caminho)
 
-    # ==================================================================
     # Ponto de entrada do relatório
-    # ==================================================================
     def gerar_relatorio_artefatos(
         self, imagem_rgb: np.ndarray, resultados: list[SinalReconstruido], dir_saida: str | Path
     ) -> tuple[list[MetricasSinal], Path]:
