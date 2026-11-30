@@ -68,8 +68,6 @@ class Kernels:
         """
         cls._validar_impar_positivo(tamanho, "do gaussiano")
         sigma_f = float(sigma)
-        if not np.isfinite(sigma_f) or sigma_f <= 0.0:
-            raise ValueError("sigma deve ser finito e positivo.")
 
         denom = 2.0 * (sigma_f**2)
         # Um sigma minúsculo (ex.: 1e-200) é válido, mas sigma**2 sofre underflow
